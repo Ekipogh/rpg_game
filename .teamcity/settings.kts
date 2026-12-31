@@ -15,7 +15,7 @@ project {
 object GitHubRepo : GitVcsRoot({
     id("GitHubRepo")
     name = "rpg_game GitHub"
-    url = "https://github.com/Ekipogh/rpg_game.git"
+    url = DslContext.getParameter("rpg.repository.url")
     branch = "refs/heads/main"
     branchSpec = "+:refs/heads/*"
     // Configure GitHub authentication in TeamCity.

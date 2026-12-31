@@ -25,14 +25,14 @@ must be updated to use the placeholders.
 On the Ubuntu machine, check out the repository and run:
 
 ```bash
-sudo bash deployment/setup-ubuntu.sh teamcity 192.168.1.50
+sudo bash deployment/setup-ubuntu.sh teamcity 192.0.2.50
 ```
 
 Optional third and fourth arguments select the public Nginx port and the internal
 Gunicorn port, respectively:
 
 ```bash
-sudo bash deployment/setup-ubuntu.sh teamcity 192.168.1.50 9090 12000
+sudo bash deployment/setup-ubuntu.sh teamcity 192.0.2.50 9090 12000
 ```
 
 Defaults on a new installation are 8080 and 8000. On subsequent runs omitted
@@ -69,7 +69,7 @@ The resulting layout is:
 ```
 
 Setup prints the game URL using the selected public port, for example
-`http://192.168.1.50:9090/`. Setup does not change the firewall. If UFW is enabled,
+`http://192.0.2.50:9090/`. Setup does not change the firewall. If UFW is enabled,
 allow the configured public port only from your
 trusted LAN as appropriate. For HTTPS, use the TLS setup below.
 
@@ -79,10 +79,10 @@ Install a certificate and private key on the server, then run setup from the
 updated checkout. For example (replace the agent account and game hostname):
 
 ```bash
-sudo bash deployment/setup-ubuntu.sh teamcity rpg.ekinuc.local 80 8000 /etc/nginx/ssl/nuceki.local.crt /etc/nginx/ssl/nuceki.local.key
+sudo bash deployment/setup-ubuntu.sh teamcity rpg.example.test 80 8000 /etc/nginx/ssl/rpg.example.test.crt /etc/nginx/ssl/rpg.example.test.key
 ```
 
-The certificate must cover `rpg.ekinuc.local` in its Subject Alternative Names;
+The certificate must cover `rpg.example.test` in its Subject Alternative Names;
 its filename does not establish coverage. Clients must trust its issuing CA.
 Setup uses `nginx-https.conf.template`, redirects HTTP to HTTPS on port 443,
 serves static/media over TLS, and proxies to loopback Gunicorn. The optional
@@ -110,8 +110,8 @@ Verify on the server and in a browser:
 
 ```bash
 sudo nginx -t
-curl -I http://rpg.ekinuc.local/health/
-curl --fail --cacert /path/to/issuing-ca.crt https://rpg.ekinuc.local/health/
+curl -I http://rpg.example.test/health/
+curl --fail --cacert /path/to/issuing-ca.crt https://rpg.example.test/health/
 ```
 
 Check the redirect Location, login, admin and game actions over HTTPS. For a
@@ -124,9 +124,10 @@ with distinct `server_name` values.
    `rpg.deploy.target=local-ubuntu`. Alternatively put that line in the agent's
    `conf/buildAgent.properties` and restart the agent. Mark only the intended
    Ubuntu host with this value.
-2. Import `.teamcity/settings.kts` as versioned settings. Configure GitHub access
-   in the TeamCity VCS root if authentication is needed. The repository defaults
-   to `main`; adjust the URL/branch for your repository if different.
+2. Import `.teamcity/settings.kts` as versioned settings. In the project's
+   Versioned Settings, set the `rpg.repository.url` context parameter to your Git
+   repository URL. Configure GitHub access in the VCS root if needed. The default
+   branch is `main`.
 3. Run **Deploy game to local Ubuntu**. Its snapshot dependency runs or reuses
    the matching successful **Build and test release**, and its artifact dependency
    selects that build's artifact from the same chain. Deployment does not check
@@ -231,7 +232,7 @@ To change ports on an existing installation, rerun setup with the desired ports,
 then restart the web service (or deploy a release):
 
 ```bash
-sudo bash deployment/setup-ubuntu.sh teamcity 192.168.1.50 9090 12000
+sudo bash deployment/setup-ubuntu.sh teamcity 192.0.2.50 9090 12000
 sudo systemctl restart rpg_game
 ```
 
@@ -257,7 +258,7 @@ paused-fight recovery. The supplied healing service runs passive recovery.
 sudo systemctl status rpg_game rpg_game-battle rpg_game-healing --no-pager
 sudo journalctl -u rpg_game -u rpg_game-battle -u rpg_game-healing -n 100 --no-pager
 sudo bash -c 'source /etc/rpg_game/environment; curl --fail "http://127.0.0.1:${RPG_APP_PORT}/health/"'
-sudo bash -c 'source /etc/rpg_game/environment; curl --fail "http://192.168.1.50:${RPG_HTTP_PORT}/health/"'
+sudo bash -c 'source /etc/rpg_game/environment; curl --fail "http://192.0.2.50:${RPG_HTTP_PORT}/health/"'
 cat /opt/rpg_game/current/RELEASE.json
 ```
 
