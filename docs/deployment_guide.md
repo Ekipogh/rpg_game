@@ -124,17 +124,23 @@ with distinct `server_name` values.
    `rpg.deploy.target=local-ubuntu`. Alternatively put that line in the agent's
    `conf/buildAgent.properties` and restart the agent. Mark only the intended
    Ubuntu host with this value.
-2. Import `.teamcity/settings.kts` as versioned settings. In the project's
-   Versioned Settings, set the `rpg.repository.url` context parameter to your Git
-   repository URL. Configure GitHub access in the VCS root if needed. The default
-   branch is `main`.
-3. Run **Deploy game to local Ubuntu**. Its snapshot dependency runs or reuses
-   the matching successful **Build and test release**, and its artifact dependency
-   selects that build's artifact from the same chain. Deployment does not check
-   out or install an unrelated working tree.
-4. Verify the site and logs after the first run. The VCS deployment trigger is
-   initially disabled. Enable it in versioned settings (`enabled = true` on the
-   Deploy trigger) if pushes to `main` should automatically build and deploy.
+2. Manage the configurations in the TeamCity UI with synchronization disabled
+   under **Versioned Settings**. Both configurations require
+   `teamcity.agent.jvm.os.name=Linux` and `rpg.deploy.target=local-ubuntu`.
+3. Configure **Build and test release** with a clean checkout of the Git VCS
+   root on the default branch (`main`). Its Command Line step runs
+   `bash deployment/build-release.sh`, and its artifact rule publishes
+   `dist/rpg-game.tar.gz`.
+4. Configure **Deploy game to local Ubuntu** as a deployment with a
+   one-build concurrency limit and no VCS checkout. Add a snapshot dependency
+   on **Build and test release** that fails to start on dependency failure and
+   cancels on dependency cancellation. Add an artifact dependency from the
+   same chain with `rpg-game.tar.gz => incoming` and destination cleanup.
+   Its Command Line step runs
+   `sudo -n /usr/local/sbin/rpg-game-deploy --artifact "%teamcity.build.checkoutDir%/incoming/rpg-game.tar.gz"`.
+5. Keep the deployment VCS trigger disabled. To release, run **Deploy game to
+   local Ubuntu** manually and verify the site and logs. TeamCity runs or reuses
+   the matching successful release build and deploys its tested artifact.
 
 The build creates a clean venv, installs production dependencies, runs Django
 checks/migration-drift detection and tests plus deployment-helper tests, freezes
